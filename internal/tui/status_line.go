@@ -38,17 +38,8 @@ func (m *model) renderStatusLine() string {
 	}
 	// Ahead of the notice: a fetch, a pull or a push keeps running after
 	// the key that started it, so the line has to say it is still going.
-	if m.pulling {
-		return truncateLines(noticeStyle.Render("Pulling from the remote..."), m.windowWidth)
-	}
-	if m.pushing {
-		return truncateLines(noticeStyle.Render("Pushing to the remote..."), m.windowWidth)
-	}
-	if m.deleting {
-		return truncateLines(noticeStyle.Render("Deleting..."), m.windowWidth)
-	}
-	if m.fetching {
-		return truncateLines(noticeStyle.Render("Fetching from the remote..."), m.windowWidth)
+	if running := m.remoteRunning(); running != "" {
+		return truncateLines(noticeStyle.Render(running), m.windowWidth)
 	}
 	if m.notice != "" {
 		return truncateLines(noticeStyle.Render(m.notice), m.windowWidth)
@@ -71,6 +62,24 @@ func (m *model) renderStatusLine() string {
 	}
 
 	return pinRight(help, m.graphPosition(), m.windowWidth)
+}
+
+// remoteRunning is what the bottom line says while a fetch, pull, push or
+// delete started by a key is still going, "" when none is. One answer for the
+// graph screen and the commit view, since all of these can be started from
+// either (issue #267) and outlast the screen they were started on.
+func (m model) remoteRunning() string {
+	switch {
+	case m.pulling:
+		return "Pulling from the remote..."
+	case m.pushing:
+		return "Pushing to the remote..."
+	case m.deleting:
+		return "Deleting..."
+	case m.fetching:
+		return "Fetching from the remote..."
+	}
+	return ""
 }
 
 // pinRight is a status line of key help with a position against the right

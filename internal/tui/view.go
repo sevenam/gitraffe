@@ -86,6 +86,17 @@ func (m model) View() (result string) {
 		if m.stashBox.open {
 			screen = overlayCentre(screen, m.stashBox.render(m.windowHeight-16, m.windowWidth), m.windowWidth, m.windowHeight)
 		}
+		// P's box for a new remote branch, and the merge box a diverged p
+		// opens: both can be reached from here (issue #267), and a box the
+		// keyboard is talking to has to be on screen.
+		if m.push.naming {
+			screen = overlayCentre(screen, m.push.render(m.windowWidth), m.windowWidth, m.windowHeight)
+		}
+		if m.merge.editing {
+			screen = overlayCentre(screen, m.merge.renderMessage(m.windowWidth), m.windowWidth, m.windowHeight)
+		} else if m.merge.open {
+			screen = overlayCentre(screen, m.merge.render(m.windowWidth), m.windowWidth, m.windowHeight)
+		}
 		return screen
 	}
 
