@@ -92,8 +92,8 @@ in `gitraffe ./update`.
 - Click - Select the commit under the pointer (see [Mouse](#mouse))
 - `Enter` - Show one panel or both (see [One panel at a time](#one-panel-at-a-time))
 - `Space` - Open the commit view, `Esc` to come back (see [The commit view](#the-commit-view))
-- `p` - Pull: fetch, then fast-forward this branch, or offer a merge when it has diverged (see [Pulling](#pulling))
-- `P` - Push this branch, or the selected commit's unpushed tag (see [Pushing](#pushing))
+- `p` - Pull: fetch, then fast-forward this branch, or offer a merge when it has diverged (see [Pulling](#pulling)); in the commit view too
+- `P` - Push this branch, or the selected commit's unpushed tag (see [Pushing](#pushing)); in the commit view too
 - `c` - Check out this commit's branch (see [Checking out](#checking-out))
 - `b` - New branch at this commit, switched to (see [Creating a branch](#creating-a-branch))
 - `C` - Cherry-pick this commit onto the branch checked out, after asking (see [Cherry-picking](#cherry-picking))
@@ -105,7 +105,7 @@ in `gitraffe ./update`.
 - `o` - Open this commit's pull request in a browser, or start one from its branch (see [Opening a pull request](#opening-a-pull-request))
 - `y` - Copy this commit's hash (`y` again), subject (`s`) or diff (`d`) (see [Copying](#copying))
 - `r` or `F5` - Reload the repository, and fetch in the background (see [Reloading](#reloading))
-- `f` - Fetch from the remote, then reload (see [Fetching](#fetching))
+- `f` - Fetch from the remote, then reload (see [Fetching](#fetching)); in the commit view too
 - `/` - Search commits, then `n` / `N` for next and previous (see [Searching](#searching))
 - `h` - Show only the commits that changed a file or directory, picked from a list; `Esc` for all of them again (see [A file's history](#a-files-history))
 - `B` - Jump to a branch or tag (see [Jumping to a branch or tag](#jumping-to-a-branch-or-tag))
@@ -235,6 +235,14 @@ is only named. There the view does more than show: see
 
 Pressing `?` here lists this screen's keys rather than the graph's, and `o` opens the
 commit's pull request (see [Opening a pull request](#opening-a-pull-request)).
+
+`f`, `p` and `P` [fetch](#fetching), [pull](#pulling) and [push](#pushing) from here
+exactly as they do on the graph, so a branch can be pulled before reading what
+changed, or pushed straight after committing, without stepping back out. The bottom
+line says while one is running and what came of it, the boxes they open (a new
+remote branch's name, the merge a diverged pull offers) open over this screen, and
+the reload each one ends in keeps the view where it was. `P` offers the unpushed tags
+of the commit open here, as it does those of the commit selected on the graph.
 
 Why a screen of its own, rather than more boxes beside the graph? The graph is what
 gitraffe is for, and splitting the details panel three ways would have taken room

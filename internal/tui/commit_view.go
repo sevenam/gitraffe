@@ -130,6 +130,24 @@ func (m model) updateCommitView(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "o":
 		return m.openPullRequest()
+	// The remote keys mean what they mean on the graph (issue #267): reading
+	// a commit or staging is often what comes just before a pull or a push,
+	// and stepping back to the graph for one key loses the place. The reload
+	// each one ends in keeps the view open; see reloadRepo.
+	case "f":
+		if !m.ready {
+			return m, nil
+		}
+		return m.startFetch()
+	case "p":
+		if !m.ready {
+			return m, nil
+		}
+		return m.startPull()
+	case "P":
+		// On the commit open here: its unpushed tags are offered, as the
+		// selected commit's are on the graph.
+		return m.openPush()
 	case "#":
 		return m.toggleLineNumberColumns(), nil
 	case "w":
@@ -653,6 +671,18 @@ func (m model) renderFileDiff(c commit, width, rows int) (string, scrollMarks) {
 // commitViewStatusLine is the view's own bottom line: what this screen can do,
 // after the way to the full list and the way out.
 func (m model) commitViewStatusLine() string {
+	// P's tag-or-branch question is asked on this line, and the keys it
+	// takes are only named here.
+	if m.push.asking {
+		return truncateLines(lipgloss.NewStyle().Bold(true).
+			Foreground(lipgloss.Color(theme.Current.Tag)).Render(m.pushQuestion()), m.windowWidth)
+	}
+	// Ahead of the notice, as on the graph screen: f, p and P keep running
+	// after the key, and the line has to say so until they finish.
+	if running := m.remoteRunning(); running != "" {
+		return truncateLines(lipgloss.NewStyle().Bold(true).
+			Foreground(lipgloss.Color(theme.Current.Tag)).Render(running), m.windowWidth)
+	}
 	// A notice takes the line while there is one, as it does on the graph
 	// screen: it answers the key just pressed, and the hints can wait.
 	if m.notice != "" {
