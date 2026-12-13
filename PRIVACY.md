@@ -2,7 +2,7 @@
 
 Last updated: 14 December 2026. This policy covers gitraffe 0.50.0 and later.
 
-Gitraffe is a git history viewer that runs in your terminal. It has no accounts, no
+Gitraffe is a git client that runs in your terminal. It has no accounts, no
 servers of its own, no analytics and no telemetry. Nothing it reads or stores is sent to
 its author or to anyone else. Below is everything it reads, keeps and sends, so you can
 check that for yourself.
