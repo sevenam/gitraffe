@@ -251,7 +251,7 @@ func WorkingTree(dir string, statWidth int) Diff {
 	var (
 		wg               sync.WaitGroup
 		stat, body       string
-		untracked        string
+		untracked        []string
 		state            WorkingState
 		staged, unstaged []FileDiff
 	)
@@ -261,10 +261,18 @@ func WorkingTree(dir string, statWidth int) Diff {
 		func() { state = ReadWorkingState(dir) },
 		func() { staged = sectionFiles(top, true) },
 		func() { unstaged = sectionFiles(top, false) },
-		// --full-name: named from the top of the working tree, as the files
-		// of a diff are, so a path means the same thing whichever list it
-		// came from.
-		func() { untracked = run("ls-files", "--others", "--exclude-standard", "--full-name") },
+		// Run from the top: ls-files lists only what is under the folder it
+		// runs in, while Status counts the whole working tree, so opened
+		// from a subfolder the two disagreed (issue #270). -z because git
+		// otherwise quotes an unusual name, and a quoted name is no file.
+		func() {
+			out, _ := rawOutput(top, "ls-files", "-z", "--others", "--exclude-standard")
+			for _, f := range strings.Split(out, "\x00") {
+				if f != "" {
+					untracked = append(untracked, f)
+				}
+			}
+		},
 	} {
 		wg.Add(1)
 		go func() {
@@ -289,10 +297,10 @@ func WorkingTree(dir string, statWidth int) Diff {
 		body = strings.Join(append(lines[:maxDiffLines], "... (truncated)"), "\n")
 	}
 
-	if untracked != "" {
+	if len(untracked) > 0 {
 		var sb strings.Builder
 		sb.WriteString("Untracked files:\n")
-		for _, f := range strings.Split(untracked, "\n") {
+		for _, f := range untracked {
 			sb.WriteString("  " + f + "\n")
 			files = append(files, untrackedFile(top, f))
 		}

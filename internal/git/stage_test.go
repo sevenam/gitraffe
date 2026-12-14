@@ -912,3 +912,49 @@ func TestStagingLeavesTheFilesWhereTheyAre(t *testing.T) {
 		t.Errorf("with a file on both sides, files = %q, want %q", got, want)
 	}
 }
+
+// Issue #270: the repository box counted an untracked file that the commit
+// view did not list. Status reads the whole working tree wherever it is run
+// from, and the untracked files must be read the same way: opened from a
+// subfolder, a file outside it is still uncommitted work.
+func TestWorkingTreeListsUntrackedFilesOutsideTheFolderOpened(t *testing.T) {
+	dir, _ := stageRepo(t)
+	sub := filepath.Join(dir, "sub")
+	if err := os.Mkdir(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "sub/kept.txt", "")
+	write(t, dir, "top.txt", "new\n")
+
+	_, untracked, err := Status(sub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := WorkingTree(sub, 80)
+	want := []string{"sub/kept.txt:untracked", "top.txt:untracked"}
+	if got := describe(d.Files); strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Fatalf("files = %q, want %q", got, want)
+	}
+	if untracked != len(d.Files) {
+		t.Errorf("Status counts %d untracked, WorkingTree lists %d", untracked, len(d.Files))
+	}
+	if f := d.Files[1]; f.Body != "+new" {
+		t.Errorf("top.txt's body = %q, want its contents", f.Body)
+	}
+}
+
+// git quotes a name it finds unusual unless asked for -z, and a quoted name
+// is no file on disk: it could be neither shown nor staged.
+func TestWorkingTreeNamesUntrackedFilesAsTheyAre(t *testing.T) {
+	dir, _ := stageRepo(t)
+	odd := "odd \"name\" é.txt"
+	if runtime.GOOS == "windows" {
+		odd = "odd name é.txt"
+	}
+	write(t, dir, odd, "new\n")
+
+	d := WorkingTree(dir, 80)
+	if len(d.Files) != 1 || d.Files[0].Path != odd || d.Files[0].Body != "+new" {
+		t.Fatalf("files = %q, want %q read from disk", describe(d.Files), odd+":untracked")
+	}
+}
