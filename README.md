@@ -548,8 +548,9 @@ conflict markers, and on a detached HEAD. A cherry-pick reads the same way —
 your editor; the conflict view has it too. Gitraffe has no editor of its own and
 keeps no list of them: it uses the one git opens for a commit message, which is
 `GIT_EDITOR`, then `core.editor`, then `VISUAL`, then `EDITOR` (what `git var
-GIT_EDITOR` prints). If git is set up, so is this. To use another editor in
-gitraffe only, name it in `settings.yml` in your config directory:
+GIT_EDITOR` prints). If git is set up, so is this. If none of those is set, it is
+nvim when nvim is on your `PATH`, and git's own fallback, vi, only when it is not.
+To use another editor in gitraffe only, name it in `settings.yml` in your config directory:
 
 ```yaml
 editor: code --wait
