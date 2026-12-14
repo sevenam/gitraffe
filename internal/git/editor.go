@@ -2,19 +2,30 @@ package git
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
 )
 
 // Editor is the editor git opens for a commit message, as `git var
-// GIT_EDITOR` works it out: GIT_EDITOR, core.editor, VISUAL, EDITOR, then
-// git's built-in fallback. Asking git rather than reading those ourselves
-// keeps the order git's, and anyone who has set git up has already chosen.
+// GIT_EDITOR` works it out: GIT_EDITOR, core.editor, VISUAL, EDITOR. Asking
+// git rather than reading those ourselves keeps the order git's, and anyone
+// who has set git up has already chosen.
+//
+// When none of them is set it is nvim, if nvim is on the PATH (issue #273),
+// and only otherwise git's built-in fallback, vi. That fallback is a choice
+// nobody made, and on Windows it names a vi that is on the PATH only inside
+// Git Bash, so from any other terminal it fails.
 //
 // git refuses, rather than falling back to vi, on a terminal it calls dumb
 // with no editor set; the error then carries what git said.
 func Editor(dir string) (string, error) {
+	if !editorChosen(dir) {
+		if _, err := lookPath(defaultEditor); err == nil {
+			return defaultEditor, nil
+		}
+	}
 	cmd := exec.Command("git", "var", "GIT_EDITOR")
 	cmd.Dir = dir
 	out, err := cmd.Output()
@@ -32,6 +43,33 @@ func Editor(dir string) (string, error) {
 		return "", errors.New("git names no editor")
 	}
 	return editor, nil
+}
+
+// defaultEditor is the editor used when nobody has named one.
+const defaultEditor = "nvim"
+
+// lookPath is exec.LookPath, a variable so that a test decides whether nvim
+// is installed rather than the machine it runs on.
+var lookPath = exec.LookPath
+
+// editorChosen is whether anything git reads for its editor is set. An
+// environment variable set to nothing counts, as it does for git.
+func editorChosen(dir string) bool {
+	for _, name := range []string{"GIT_EDITOR", "VISUAL", "EDITOR"} {
+		if _, ok := os.LookupEnv(name); ok {
+			return true
+		}
+	}
+	// Exit status 1 with nothing printed is core.editor unset in every config
+	// git reads. Any other failure says nothing either way, so git decides.
+	cmd := exec.Command("git", "config", "--get", "core.editor")
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return false
+	}
+	return err != nil || strings.TrimSpace(string(out)) != ""
 }
 
 func firstLineOf(s string) string {

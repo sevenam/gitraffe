@@ -3,6 +3,7 @@ package git
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"reflect"
 	"testing"
 
@@ -40,6 +41,60 @@ func TestEditorFollowsGit(t *testing.T) {
 	t.Setenv("GIT_EDITOR", "zed --wait")
 	if got, err := Editor(dir); err != nil || got != "zed --wait" {
 		t.Fatalf("with GIT_EDITOR: got %q, %v; want zed --wait", got, err)
+	}
+}
+
+// With no editor named anywhere it is nvim when nvim is installed, rather
+// than git's own vi; anything named, even set to nothing, still wins.
+func TestEditorDefaultsToNvim(t *testing.T) {
+	dir := gittest.NewRepo(t)
+	for _, name := range []string{"GIT_EDITOR", "VISUAL", "EDITOR"} {
+		t.Setenv(name, "")
+		os.Unsetenv(name)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+	installed := true
+	asked := 0
+	lookPath = func(file string) (string, error) {
+		asked++
+		if file != "nvim" {
+			t.Errorf("looked for %q, want nvim", file)
+		}
+		if !installed {
+			return "", errors.New("not found")
+		}
+		return "/usr/bin/nvim", nil
+	}
+	t.Cleanup(func() { lookPath = exec.LookPath })
+
+	if got, err := Editor(dir); err != nil || got != "nvim" {
+		t.Fatalf("nothing set, nvim installed: got %q, %v; want nvim", got, err)
+	}
+
+	// Without nvim it is git's answer: vi, or on a dumb terminal git's
+	// refusal. Either way not nvim.
+	installed = false
+	if got, _ := Editor(dir); got == "nvim" {
+		t.Fatal("nothing set, no nvim: got nvim")
+	}
+
+	installed = true
+	asked = 0
+	if _, err := Run(dir, "config", "core.editor", "code --wait"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Editor(dir); err != nil || got != "code --wait" || asked != 0 {
+		t.Fatalf("with core.editor: got %q, %v, looked for nvim %d times; want code --wait", got, err, asked)
+	}
+	if _, err := Run(dir, "config", "--unset", "core.editor"); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("EDITOR", "nano")
+	if got, err := Editor(dir); err != nil || got != "nano" || asked != 0 {
+		t.Fatalf("with EDITOR: got %q, %v, looked for nvim %d times; want nano", got, err, asked)
 	}
 }
 
