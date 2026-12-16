@@ -126,7 +126,7 @@ func (m *model) renderCommitList(layout panelLayout, contentWidth int) string {
 		if layout.authorCol > 0 {
 			withoutAuthor := layout
 			withoutAuthor.authorCol = 0
-			authorGap = contentWidth - layout.authorCol - rowWidth(withoutAuthor, m.maxGraphWidth)
+			authorGap = contentWidth - layout.authorCol - rowWidth(withoutAuthor, m.maxGraphWidth+m.pickColumnWidth())
 			if layout.messageCol > 0 {
 				authorGap = 1
 			}
@@ -166,7 +166,7 @@ func (m *model) renderCommitList(layout panelLayout, contentWidth int) string {
 			// Branch / tag / merged-branch label column
 			var segments []labelSegment
 			if isCommit {
-				segments = alignRemote(labelSegments(m.commits[row.CommitIdx]), m.localLabelWidth)
+				segments = alignRemote(m.graphLabels(m.commits[row.CommitIdx]), m.localLabelWidth)
 			}
 
 			// write renders one piece of the row. On the selected row every piece,
@@ -246,11 +246,20 @@ func (m *model) renderCommitList(layout panelLayout, contentWidth int) string {
 			// the hash would be, and the columns after it stay empty.
 			working := isCommit && m.commits[row.CommitIdx].WorkingTree
 
-			marker := "  "
-			if isCommit {
-				marker = m.headMarker(m.commits[row.CommitIdx])
+			// The first column is HEAD's mark, the second a pick's, and
+			// the one after keeps a pick off the labels. HEAD's ❯ and a
+			// pick can share a row.
+			if isCommit && m.isHead(m.commits[row.CommitIdx]) {
+				write(headMarkStyle, headMarkGlyph)
+			} else {
+				write(plainStyle, " ")
 			}
-			write(plainStyle, marker)
+			if isCommit && m.picked[m.commits[row.CommitIdx].FullHash] {
+				write(pickMarkStyle(), pickMarkGlyph)
+			} else {
+				write(plainStyle, " ")
+			}
+			write(plainStyle, strings.Repeat(" ", m.pickColumnWidth()))
 			if isSel {
 				highlighted := selectedMarkers.Replace(graphPadded)
 				renderBranchLabel()
@@ -372,12 +381,21 @@ var selectedMarkers = strings.NewReplacer(
 	string(git.MergeMarker), "◈",
 )
 
-// headMarker is the first two columns of a commit's row: "> " on the commit
+// headMarkGlyph marks the commit that is checked out. A chevron rather than
+// ">": heavier, so it reads as a mark and not as text in the gutter.
+const headMarkGlyph = "❯"
+
+// isHead says whether c is the commit checked out.
+func (m model) isHead(c commit) bool {
+	return m.headHash != "" && !c.WorkingTree && c.FullHash == m.headHash
+}
+
+// headMarker is the first two columns of a commit's row: "❯ " on the commit
 // that is checked out, so HEAD can be found at a glance wherever the selection
 // is, and blank elsewhere. The selection already shows as the highlight band.
 func (m model) headMarker(c commit) string {
-	if m.headHash != "" && !c.WorkingTree && c.FullHash == m.headHash {
-		return "> "
+	if m.isHead(c) {
+		return headMarkGlyph + " "
 	}
 	return "  "
 }

@@ -29,7 +29,7 @@ type model struct {
 	repoName            string
 	currentBranch       string
 	currentCommit       string
-	headHash            string // full hash of the checked out commit, marked with ">" in the graph
+	headHash            string // full hash of the checked out commit, marked with "❯" in the graph
 	ahead, behind       int    // current branch vs its upstream; both 0 when in sync or unknown
 	focusedBox          int    // 0 = repo info, 1 = commit list, 2 = commit details
 	detailsScroll       int    // scroll offset for the details panel
@@ -106,6 +106,13 @@ type model struct {
 
 	merge   mergePrompt // the box "m" opens; see merge.go
 	merging bool        // a merge is being planned or made
+
+	// Picked commits, by full hash, and the one picked last, which "A" runs
+	// from; see squash.go.
+	picked     map[string]bool
+	lastPicked string
+	squash     squashBox // the message box "z" opens
+	squashing  bool      // a squash is being planned or made
 
 	configDir    string // gitraffe's config directory; "" means a picked theme can't be saved
 	notice       string // one-off status line text, e.g. the theme just saved; cleared by the next key

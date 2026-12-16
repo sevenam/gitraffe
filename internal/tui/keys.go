@@ -70,6 +70,9 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.commitPrompt.open {
 		return m.updateCommitPrompt(msg)
 	}
+	if m.squash.prompt.open {
+		return m.updateSquash(msg)
+	}
 	if m.stashBox.open {
 		return m.updateStashBox(msg)
 	}
@@ -194,9 +197,30 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m.openFilePicker()
 	case "esc":
-		// Esc means "back" everywhere, and on the graph the only place to go
-		// back to is the whole history.
+		// Esc means "back" everywhere. On the graph that is first letting go
+		// of picked commits, the newest thing done there, and then the
+		// whole history.
+		if len(m.picked) > 0 {
+			return m.clearPicks(), nil
+		}
 		return m.clearFilter()
+	case "a":
+		// The same key that stages in the commit view: there it puts a
+		// file in what the next commit takes, here a commit in what the
+		// next action on several commits takes. It changes nothing.
+		if !m.ready {
+			return m, nil
+		}
+		return m.togglePick(), nil
+	case "A":
+		if !m.ready {
+			return m, nil
+		}
+		return m.pickRun(), nil
+	case "z":
+		// Lower case although it rewrites commits: it only opens the
+		// message box, and nothing is squashed until enter there.
+		return m.openSquash()
 	case "n":
 		return m.searchNext(1)
 	case "N":

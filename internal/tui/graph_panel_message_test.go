@@ -60,7 +60,7 @@ func TestMessagesLineUp(t *testing.T) {
 	for _, line := range strings.Split(graphPanel(m), "\n") {
 		for _, subject := range []string{"fix the lexer", "tidy up", "add the parser"} {
 			if i := strings.Index(line, subject); i >= 0 {
-				columns = append(columns, i)
+				columns = append(columns, ansi.StringWidth(line[:i])) // columns, not bytes: ❯ is three
 			}
 		}
 	}

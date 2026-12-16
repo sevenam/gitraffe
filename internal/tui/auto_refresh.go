@@ -94,7 +94,8 @@ func (m model) canReloadUnasked() bool {
 		!m.abortMerge.asking && !m.aborting &&
 		!m.push.open() && !m.pushing &&
 		!m.branchPrompt.open && !m.cherryPick.open && !m.picking &&
-		!m.merge.open && !m.merging
+		!m.merge.open && !m.merging &&
+		!m.squash.prompt.open && !m.squashing
 }
 
 func (m model) onAutoRefreshTick() (model, tea.Cmd) {

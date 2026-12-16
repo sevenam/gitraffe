@@ -66,6 +66,8 @@ func (m model) branchBlocked() string {
 		return "A cherry-pick"
 	case m.merging:
 		return "A merge"
+	case m.squashing:
+		return "A squash"
 	}
 	return ""
 }

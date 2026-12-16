@@ -46,6 +46,9 @@ func (m model) reloadRepo() (model, tea.Cmd) {
 	// The conflict blocks resolved stay undoable; they say which
 	// repository they were resolved in, for a switch.
 	next.blockUndo = m.blockUndo
+	// Picked commits stay picked; the load drops those the history no
+	// longer holds (prunePicks).
+	next.picked, next.lastPicked = m.picked, m.lastPicked
 	if m.selected >= 0 && m.selected < len(m.commits) {
 		next.reselect = m.commits[m.selected].FullHash
 	}

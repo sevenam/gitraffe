@@ -35,7 +35,8 @@ type panelLayout struct {
 // you are, which matters most; a date is short and fixed, so it is cheaper to
 // keep than a name. dateWidth is 0 when no date column is wanted.
 func computePanelLayout(windowWidth, maxGraphWidth, maxBranchWidth, dateWidth, maxAuthorWidth int) panelLayout {
-	// Base graph needs: 2 (checked out "> ") + maxGraphWidth + 1 (space) +
+	// Base graph needs: 2 (checked out "❯", a pick's "●") + maxGraphWidth (which the
+	// callers widen by pickColumnWidth) + 1 (space) +
 	// 7 (hash) + borders(2) + padding(2) = maxGraphWidth + 14
 	graphBase := maxGraphWidth + 14
 	maxLeftWidth := windowWidth * 4 / 5
@@ -104,9 +105,9 @@ func (m model) currentLayout() panelLayout {
 	case m.maximised && m.focusedBox == 2:
 		return panelLayout{rightWidth: m.windowWidth}
 	case m.maximised:
-		return computeMaximisedLayout(m.windowWidth, m.maxGraphWidth, m.maxBranchWidth, dateWidth, m.maxAuthorWidth)
+		return computeMaximisedLayout(m.windowWidth, m.maxGraphWidth+m.pickColumnWidth(), m.maxBranchWidth, dateWidth, m.maxAuthorWidth)
 	}
-	return computePanelLayout(m.windowWidth, m.maxGraphWidth, m.maxBranchWidth, dateWidth, m.maxAuthorWidth)
+	return computePanelLayout(m.windowWidth, m.maxGraphWidth+m.pickColumnWidth(), m.maxBranchWidth, dateWidth, m.maxAuthorWidth)
 }
 
 // allocateColumns shares the room beside the graph between the optional
@@ -150,7 +151,7 @@ func computeMaximisedLayout(windowWidth, maxGraphWidth, maxBranchWidth, dateWidt
 }
 
 // rowWidth is how much of a row the columns before the message take:
-// "> " + labels + graph + " " + 7-char hash [+ " " + date] [+ " " + author].
+// "❯●" + labels + graph (widened by pickColumnWidth) + " " + 7-char hash [+ " " + date] [+ " " + author].
 func rowWidth(l panelLayout, maxGraphWidth int) int {
 	w := 2 + maxGraphWidth + 1 + 7
 	for _, col := range []int{l.branchCol, l.dateCol, l.authorCol} {

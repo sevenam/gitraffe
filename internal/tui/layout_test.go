@@ -138,12 +138,12 @@ func TestListColumnsRendering(t *testing.T) {
 		m.maxAuthorWidth = max(m.maxAuthorWidth, ansi.StringWidth(c.Author))
 	}
 
-	l := computePanelLayout(m.windowWidth, m.maxGraphWidth, m.maxBranchWidth, dateWidth, m.maxAuthorWidth)
+	l := computePanelLayout(m.windowWidth, m.maxGraphWidth+m.pickColumnWidth(), m.maxBranchWidth, dateWidth, m.maxAuthorWidth)
 	contentWidth := l.leftWidth - 4
 	lines := strings.Split(m.renderCommitList(l, contentWidth), "\n")
 
 	// Date directly after the hash; author against the right edge.
-	hashEnd := 2 + l.branchCol + 1 + m.maxGraphWidth + 1 + 7
+	hashEnd := 2 + m.pickColumnWidth() + l.branchCol + 1 + m.maxGraphWidth + 1 + 7
 	dateStart := hashEnd + 1
 	authorStart := contentWidth - l.authorCol
 
