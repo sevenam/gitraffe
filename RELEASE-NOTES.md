@@ -3,6 +3,15 @@
 What changed in each release of gitraffe, newest first. The keys named here are the ones
 that release used; several moved later, so see the README for the current ones.
 
+## 0.61.0
+
+2026-12-17
+
+- Pick commits on the graph with `a` (`A` picks a run), and squash them into one with `z`, for unpushed commits at the top of your branch
+- The commit checked out is marked with `❯`, and the branch checked out is drawn as a pill in its own colour
+- The editor `e` opens defaults to nvim when none is set
+- The commit view lists every untracked file
+
 ## 0.50.0
 
 2026-10-10
