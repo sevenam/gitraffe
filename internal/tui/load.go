@@ -129,6 +129,7 @@ func (m model) finishLoad(openErr error, fingerprint string) (model, tea.Cmd) {
 	m.addWorkingTreeRow()
 	m.addMoreCommitsRow()
 	m.applyReselect()
+	m.prunePicks()
 	m.noteEmptyFilter()
 	m.rememberCurrentRepo()
 	m.applyCommitted()

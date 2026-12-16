@@ -55,7 +55,15 @@ func (m *model) renderStatusLine() string {
 		// width, so a trailing hint is the first thing truncation eats.
 		help = "U: update to " + m.latestVersion + " • " + help
 	}
-	if !m.filter.IsZero() {
+	if n := len(m.picked); n > 0 {
+		// Leads: picks are drawn as a thin mark, and the line is what says
+		// what they are for and how to let go of them.
+		hint := fmt.Sprintf("%d picked: z: squash • esc: let go", n)
+		if n == 1 {
+			hint = "1 picked: a/A: pick more • esc: let go"
+		}
+		help = hint + " • " + help
+	} else if !m.filter.IsZero() {
 		// Leads for the same reason: a filtered graph that gave no hint of
 		// the way out would look like a repository with three commits.
 		help = "esc: clear filter • " + help

@@ -218,6 +218,9 @@ func (m model) View() (result string) {
 	if m.cherryPick.open {
 		output = overlayCentre(output, m.cherryPick.render(m.windowWidth), m.windowWidth, m.windowHeight)
 	}
+	if m.squash.prompt.open {
+		output = overlayCentre(output, m.squash.render(m.windowWidth), m.windowWidth, m.windowHeight)
+	}
 	if m.merge.editing {
 		output = overlayCentre(output, m.merge.renderMessage(m.windowWidth), m.windowWidth, m.windowHeight)
 	} else if m.merge.open {

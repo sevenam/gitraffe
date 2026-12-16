@@ -23,6 +23,7 @@ A text-based git command line tool built with Golang, Bubble Tea, go-git, and Li
 - 🌱 `b` starts a new branch at the selected commit and switches to it (see [Creating a branch](#creating-a-branch))
 - 🍒 `C` cherry-picks the selected commit onto your branch, after asking — only when it applies without conflicts (see [Cherry-picking](#cherry-picking))
 - 🤝 `m` merges the selected commit's branch into yours, saying first whether it fast-forwards, makes a merge commit or squashes — only when it goes through without conflicts (see [Merging](#merging))
+- 🗜️ `a` picks commits and `z` squashes them into one — only unpushed commits at the top of your branch (see [Picking and squashing commits](#picking-and-squashing-commits))
 - 🧩 A merge or cherry-pick stopped in conflicts shows what is left to resolve, each side of a conflict in its own colour; `o` or `t` takes one side of a file, and the merge is committed with `c` or aborted with `A` (see [Conflicts](#conflicts))
 - 🗑️ `d` deletes the selected commit's branch — local, remote or both — and refuses when its commits are on no other branch (see [Deleting branches](#deleting-branches))
 - 🌐 `o` opens the commit's pull request in your browser, on GitHub or Azure DevOps, read from the merge subject and the remote — or the page that starts one, for a branch that has none yet (see [Opening a pull request](#opening-a-pull-request))
@@ -98,6 +99,8 @@ in `gitraffe ./update`.
 - `b` - New branch at this commit, switched to (see [Creating a branch](#creating-a-branch))
 - `C` - Cherry-pick this commit onto the branch checked out, after asking (see [Cherry-picking](#cherry-picking))
 - `m` - Merge or squash this commit's branch into the branch checked out, after saying how (see [Merging](#merging))
+- `a` - Pick this commit, or put it back; `A` picks every commit from the one picked last to this one; `Esc` lets go of them all (see [Picking and squashing commits](#picking-and-squashing-commits))
+- `z` - Squash the picked commits, at the top of your branch and not yet pushed, into one (see [Picking and squashing commits](#picking-and-squashing-commits))
 - `d` - Delete this commit's branch: local, remote or both (see [Deleting branches](#deleting-branches))
 - `D` - Discard every unstaged change and untracked file, after asking; staged changes are kept (see [Discarding changes](#discarding-changes))
 - `S` - Stash uncommitted changes: every file, or the ones left ticked, under a name (see [Stashing](#stashing))
@@ -1141,6 +1144,62 @@ new commit is selected.
 It is `git cherry-pick <commit>`, after `git merge-tree` has said it applies cleanly
 (which needs git 2.40 or later; an older git refuses rather than risks it).
 
+### Picking and squashing commits
+
+Press `a` on a commit to pick it, and `a` again to put it back. `A` picks a run: every
+commit from the one you picked last down to the one selected, following the branch's
+own line of history, so commits of other branches drawn between them are left out.
+Picked commits are marked with a green `●` in front of their row, the commit view's
+mark for a staged file, as in `❯ ●  main `. They stay picked across a reload, and `Esc` lets go of them all (before it would clear a
+[file's history](#a-files-history)).
+
+Picking changes nothing. It says which commits the next action on several commits
+takes, and for now that is a squash.
+
+Press `z` to squash the picked commits into one. A message box like the
+[commit box](#staging-and-committing) opens, offering the oldest commit's subject and
+every squashed subject below it; edit it and press `Enter` to squash, or `Esc` to
+leave everything as it was, with the commits still picked.
+
+```
+╭──────────────────────────────────────────────────────────────────────────╮
+│                                                                          │
+│  Squash  3 commits on main, into one                                     │
+│                                                                          │
+│  Subject  29                                                             │
+│  add the refund report                                                   │
+│                                                                          │
+│  Body  49                                                                │
+│  * add the refund report                                                 │
+│  * fix the totals                                                        │
+│  * typo                                                                  │
+│                                                                          │
+│  enter: squash • tab: body • esc: cancel                                 │
+│                                                                          │
+╰──────────────────────────────────────────────────────────────────────────╯
+```
+
+A squash rewrites commits, so it is held to the case that loses nothing and needs no
+forced push:
+
+- **Only the top of your branch.** The picked commits must be a run with no gaps,
+  down from the commit checked out. Squashing commits lower down would mean replaying
+  the ones above them, which is a rebase; that is for a terminal.
+- **Only commits nobody else has.** A commit on a remote-tracking branch has been
+  pushed, and replacing it would need a forced push; a commit on another branch or a
+  tag would stay there beside the squashed copy. Either is refused, naming the ref.
+- **No merge commits**, and **not the first commit** of a history, which has nothing
+  below it to squash onto.
+- **Not with uncommitted changes** to tracked files, nor on a detached HEAD or during
+  a merge or a rebase. Untracked files are left alone.
+- **Nothing is left half done.** It is `git reset --soft` to the commit below the
+  run and an ordinary `git commit`, so the repository's hooks run. If the commit is
+  refused, the branch is put back where it was and the box opens again with what git
+  said and your message in it. The old commits stay in the reflog either way.
+
+The new commit has you as its author. Afterwards the bottom line says
+`Squashed 3 commits on main into 9c1e2f0 — add the refund report`, and it is selected.
+
 ### Merging
 
 Press `m` on a commit to merge its branch into the branch you have checked out. With
@@ -1434,7 +1493,9 @@ So where a line meets a commit is where it really starts or ends.
 
 | Drawn | Meaning |
 | --- | --- |
-| `>` | the commit that is checked out (HEAD), in the column left of the labels; the selected commit is the highlighted row |
+| `❯` | the commit that is checked out (HEAD), in the column left of the labels; the selected commit is the highlighted row |
+| ` main ` | the branch checked out, its name in reverse video, in its own colour; none on a detached HEAD, where the `❯` alone says where you are |
+| green `●` before the labels | a picked commit (see [Picking and squashing commits](#picking-and-squashing-commits)) |
 | `●` | a commit; `◉` when selected |
 | `◆` | a merge commit, with more than one parent; `◈` when selected |
 | `○` | uncommitted changes (see [Uncommitted changes](#uncommitted-changes)) |

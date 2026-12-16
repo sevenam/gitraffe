@@ -161,6 +161,20 @@ func (m model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m.finishMergeMessage(msg), nil
 
+	case squashPlannedMsg:
+		if msg.repoPath != m.repoPath {
+			return m, nil
+		}
+		return m.finishSquashPlan(msg), nil
+
+	case squashedMsg:
+		// As a commit: it is the branch of the repository it ran in that
+		// has been rewritten.
+		if msg.repoPath != m.repoPath {
+			return m, nil
+		}
+		return m.finishSquash(msg)
+
 	case cherryPickedMsg:
 		// As a commit: it is the branch of the repository it ran in that
 		// has a new commit.

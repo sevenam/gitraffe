@@ -215,35 +215,44 @@ func (p commitPrompt) message() string {
 	return subject + "\n\n" + body
 }
 
-// updateCommitPrompt is the keyboard while the box is open.
-func (m model) updateCommitPrompt(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	p := &m.commitPrompt
+// promptAnswer is what a key pressed in the message box asks of whoever owns
+// it.
+type promptAnswer int
+
+const (
+	promptEditing promptAnswer = iota // the key went into the message
+	promptQuit                        // ctrl+c
+	promptCancel                      // esc: the box is closed, the message kept
+	promptSubmit                      // enter on a subject: the message is to be used
+)
+
+// edit is one key in the box, the same whatever the message is for: tab
+// between the fields, enter a new line in the body, and a subject asked for
+// before enter is taken as an answer.
+func (p *commitPrompt) edit(msg tea.KeyMsg, windowWidth int) (promptAnswer, tea.Cmd) {
 	// The window may have changed size since the box was opened.
-	p.resize(m.windowWidth)
+	p.resize(windowWidth)
 	switch msg.String() {
 	case "ctrl+c":
-		return m, tea.Quit
+		return promptQuit, tea.Quit
 	case "esc":
-		// Closed, not cleared: "c" again finds the message as it was left.
+		// Closed, not cleared: the box opened again finds the message as
+		// it was left.
 		p.open = false
-		return m, nil
+		return promptCancel, nil
 	case "tab", "shift+tab":
 		p.focusField(!p.inBody)
-		return m, nil
+		return promptEditing, nil
 	case "enter":
 		if p.inBody {
 			break // a new line, which the textarea knows how to make
 		}
 		if strings.TrimSpace(p.subject.Value()) == "" {
 			p.failure = "A commit needs a subject line."
-			return m, nil
+			return promptEditing, nil
 		}
 		p.open, p.failure = false, ""
-		m.committing = true
-		if p.merge {
-			return m, continueCmd(m.repoPath, p.message())
-		}
-		return m, commitCmd(m.repoPath, p.message())
+		return promptSubmit, nil
 	}
 
 	var cmd tea.Cmd
@@ -252,7 +261,21 @@ func (m model) updateCommitPrompt(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	} else {
 		p.subject, cmd = p.subject.Update(msg)
 	}
-	return m, cmd
+	return promptEditing, cmd
+}
+
+// updateCommitPrompt is the keyboard while the box is open.
+func (m model) updateCommitPrompt(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	p := &m.commitPrompt
+	answer, cmd := p.edit(msg, m.windowWidth)
+	if answer != promptSubmit {
+		return m, cmd
+	}
+	m.committing = true
+	if p.merge {
+		return m, continueCmd(m.repoPath, p.message())
+	}
+	return m, commitCmd(m.repoPath, p.message())
 }
 
 func commitCmd(repoPath, message string) tea.Cmd {

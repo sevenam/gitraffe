@@ -117,6 +117,26 @@ func labelSegments(c commit) []labelSegment {
 	return segs
 }
 
+// graphLabels is labelSegments as the graph draws them: the branch checked
+// out is a pill, its name in reverse video with a space either side, so the
+// branch you are on is found at a glance wherever the graph is scrolled. The
+// spaces are part of its text, so every width worked out from the segments
+// makes room for them. On a detached HEAD no branch is checked out and none
+// is drawn so; the ❯ in front of the row is what says where HEAD is then.
+func (m model) graphLabels(c commit) []labelSegment {
+	segs := labelSegments(c)
+	if m.currentBranch == "" || m.headHash == "" || c.FullHash != m.headHash {
+		return segs
+	}
+	for i, seg := range segs {
+		if seg.kind == labelLocal && seg.text == m.currentBranch {
+			segs[i].text = " " + seg.text + " "
+			segs[i].style = checkedOutStyle
+		}
+	}
+	return segs
+}
+
 // labelText is a commit's label as the column would show it with nothing
 // lined up.
 func labelText(c commit) string {
@@ -174,13 +194,13 @@ func alignRemote(segs []labelSegment, width int) []labelSegment {
 func (m *model) updateLabelWidth() {
 	m.localLabelWidth = 0
 	for _, c := range m.commits {
-		if w, hasRemote := localWidth(labelSegments(c)); hasRemote && w > m.localLabelWidth {
+		if w, hasRemote := localWidth(m.graphLabels(c)); hasRemote && w > m.localLabelWidth {
 			m.localLabelWidth = w
 		}
 	}
 	m.maxBranchWidth = 0
 	for _, c := range m.commits {
-		if w := segmentsWidth(alignRemote(labelSegments(c), m.localLabelWidth)); w > m.maxBranchWidth {
+		if w := segmentsWidth(alignRemote(m.graphLabels(c), m.localLabelWidth)); w > m.maxBranchWidth {
 			m.maxBranchWidth = w
 		}
 	}

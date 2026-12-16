@@ -8,12 +8,17 @@ import (
 
 var (
 	// Styles — initialized by initStyles() after theme is loaded.
-	titleStyle        lipgloss.Style
-	commitHashStyle   lipgloss.Style
-	authorStyle       lipgloss.Style
-	dateStyle         lipgloss.Style
-	messageStyle      lipgloss.Style
-	localBranchStyle  lipgloss.Style
+	titleStyle       lipgloss.Style
+	commitHashStyle  lipgloss.Style
+	authorStyle      lipgloss.Style
+	dateStyle        lipgloss.Style
+	messageStyle     lipgloss.Style
+	localBranchStyle lipgloss.Style
+	// checkedOutStyle is the branch checked out, in the graph: its own
+	// colour as a background behind its name, so the branch you are on is
+	// the one label that is not text on the screen's background.
+	checkedOutStyle   lipgloss.Style
+	headMarkStyle     lipgloss.Style // the ❯ on HEAD's row
 	aheadStyle        lipgloss.Style
 	behindStyle       lipgloss.Style
 	remoteBranchStyle lipgloss.Style
@@ -67,6 +72,11 @@ func initStyles() {
 	localBranchStyle = lipgloss.NewStyle().
 		Foreground(lipgloss.Color(localColour)).
 		Bold(true)
+	// Reverse rather than a background and a foreground: the theme may
+	// leave its background to the terminal, and reverse video then still
+	// writes the name in whatever colour that is.
+	checkedOutStyle = localBranchStyle.Reverse(true)
+	headMarkStyle = localBranchStyle
 
 	// The ahead/behind counts sit right after the branch name, so they must not
 	// share its colour, nor the orange "Commit:" that follows. They borrow
