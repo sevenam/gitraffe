@@ -3,6 +3,38 @@
 What changed in each release of gitraffe, newest first. The keys named here are the ones
 that release used; several moved later, so see the README for the current ones.
 
+## 0.61.0
+
+2026-12-17
+
+- Pick commits on the graph with `a` (`A` picks a run), and squash them into one with `z`, for unpushed commits at the top of your branch
+- The commit checked out is marked with `❯`, and the branch checked out is drawn as a pill in its own colour
+- The editor `e` opens defaults to nvim when none is set
+- The commit view lists every untracked file
+
+## 0.60.0
+
+2026-12-11
+
+- Merge with `m`: a box says first whether it fast-forwards, makes a merge commit or squashes, and only a merge that goes through cleanly is made — or, when asked, one that stops in conflicts
+- A squash merge stages the branch's changes and opens the commit box with a message made from its commits
+- A conflict view for a merge or cherry-pick that stopped: take ours or theirs for a file, pick ours, theirs or both for each conflict block, mark files resolved, undo, abort with `A` and commit with `c`
+- Pull offers a merge when the branch has diverged from its upstream
+- Cherry-pick the selected commit onto your branch with `C`, after asking, only when it applies cleanly
+- Stash uncommitted changes with `S`, naming the stash and unticking files; `s` lists the stashes and pops one only if it applies cleanly; stashes are labelled `stash/<name>` in a colour of their own
+- `e` opens the selected file in your editor
+- Fetch, pull and push from the commit view too
+- `r` reloads at once and fetches in the background; a fetch gets every branch of every remote, whatever the remote's config
+- More history is read on reaching the end of it, and the whole of it is counted for the position on the bottom line
+- Stage with `a` and `A` instead of `s` and `S`, without waiting on git calls in a row
+- The uncommitted changes say where a commit would land
+- `#` in the commit view numbers a diff in two columns, old and new
+- A merge's files are listed in the commit view
+- Discarding takes `Enter` as well as `y`
+- Checkpoints are drawn in a colour of their own
+- Each screen is named in the border of its top box, and the bottom line says what gitraffe can do
+- Releases are submitted to winget, and a winget install is left for winget to update
+
 ## 0.50.0
 
 2026-10-10
