@@ -57,7 +57,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: govulncheck
-        uses: golang/govulncheck-action@v1
+      # govulncheck itself needs a newer Go than gitraffe is built with, so it
+      # is built with the current release first. It reads the standard
+      # library's version from the go on PATH, so Go 1.24 is set up after it:
+      # the check is of the toolchain the release is built with.
+      - name: Set up the current Go, to build govulncheck
+        uses: actions/setup-go@v7
         with:
-          go-version-input: '1.24'
+          go-version: 'stable'
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+
+      - name: govulncheck
+        run: "$(go env GOPATH)/bin/govulncheck ./..."
