@@ -1727,6 +1727,10 @@ checked when gitraffe starts and while it runs. Both files can be deleted at any
 - [go-git](https://github.com/go-git/go-git) - Pure Go implementation of Git
 - [Bubbles](https://github.com/charmbracelet/bubbles) - TUI components for Bubble Tea
 
+[Renovate](https://docs.renovatebot.com/) keeps them up to date (`.github/renovate.json`): it opens
+pull requests weekly, grouping the workflow actions and the `golang.org/x` modules, and at once for
+a known vulnerability. Each runs the same checks as any other pull request.
+
 ## Release
 
 Bump version number in `main.go`:
