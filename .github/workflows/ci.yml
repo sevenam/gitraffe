@@ -1,0 +1,63 @@
+name: CI
+
+# Until now only a release tag ran the tests, so a red test showed up at
+# release time. This runs the same checks on every pull request, and on main
+# after a merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request makes the run for the old one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same Go as release.yml, so a pull request is tested with what the
+      # release will be built with.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::Not gofmt-formatted (run gofmt -w .):"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      # Each OS the release is built for: Windows and macOS have files of
+      # their own (focus and console input on Windows) that a Linux vet skips.
+      - name: go vet
+        run: |
+          for os in linux windows darwin; do
+            echo "GOOS=$os"
+            GOOS=$os go vet ./...
+          done
+
+      - name: Run tests
+        run: go test ./...
+
+  # Known vulnerabilities in the dependencies and in the Go standard library
+  # that gitraffe's code actually reaches.
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: govulncheck
+        uses: golang/govulncheck-action@v1
+        with:
+          go-version-input: '1.24'
