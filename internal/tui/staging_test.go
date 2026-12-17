@@ -1258,3 +1258,66 @@ func TestUncommittedChangesDuringAnOperation(t *testing.T) {
 		}
 	}
 }
+
+// Issue #232: "a", "j", "a" down the list faster than git answers. The
+// selection stays where it was moved to when the first answer comes, and the
+// second "a" stages the file it was pressed on rather than being dropped.
+func TestStagingFilesOneAfterAnotherFasterThanGit(t *testing.T) {
+	dir, _ := stagingRepo(t)
+	twoHunks(t, dir)
+	write(t, dir, "notes.txt", "a note, changed\n")
+	write(t, dir, "new.txt", "fresh\n")
+
+	m := openedView(t, dir)
+	m = press(m, keyPress("j"))
+	next, first := m.Update(keyPress("a"))
+	m = next.(model)
+	if first == nil {
+		t.Fatal("a started nothing")
+	}
+	m = press(m, keyPress("j"))
+	next, cmd := m.Update(keyPress("a"))
+	m = next.(model)
+	if cmd != nil {
+		t.Fatal("a while staging started a second change alongside the first")
+	}
+
+	// The first answer: the list as it is now, with notes.txt staged.
+	next, second := m.Update(first())
+	m = next.(model)
+	if got := selectedEntry(t, m); got != "numbered.txt:unstaged" {
+		t.Errorf("selected %q once notes.txt was staged, want the row moved to", got)
+	}
+	if second == nil {
+		t.Fatal("the second a was dropped")
+	}
+	next, _ = m.Update(second())
+	m = next.(model)
+	if got := listed(m); got != "new.txt:untracked notes.txt:staged numbered.txt:staged" {
+		t.Errorf("files = %q, want both staged", got)
+	}
+	if got := selectedEntry(t, m); got != "numbered.txt:staged" {
+		t.Errorf("selected %q, want the file staged last", got)
+	}
+}
+
+// Two presses of "a" on one row before the first is done do not take the
+// file back out: by then the row is on the other side of the index, and the
+// second press is dropped rather than guessed at.
+func TestStagingTwiceOnOneRowFasterThanGit(t *testing.T) {
+	dir, _ := stagingRepo(t)
+	write(t, dir, "notes.txt", "a note, changed\n")
+
+	m := openedView(t, dir)
+	next, first := m.Update(keyPress("a"))
+	m = next.(model)
+	m = press(m, keyPress("a"))
+	next, second := m.Update(first())
+	m = next.(model)
+	if second != nil {
+		t.Error("the second a started a change on a row that has moved")
+	}
+	if got := listed(m); got != "notes.txt:staged" {
+		t.Errorf("files = %q", got)
+	}
+}

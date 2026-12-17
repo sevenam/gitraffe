@@ -123,6 +123,10 @@ func (m model) stagingKey(msg tea.KeyMsg) (model, tea.Cmd, bool) {
 		v.diffAnchor = v.diffCursor
 		return m, nil, true
 	case "a":
+		if m.staging && v.focus == commitBoxFiles {
+			m.queueStage()
+			return m, nil, true
+		}
 		next, cmd := m.stageSelected()
 		return next, cmd, true
 	case "A":
@@ -181,13 +185,7 @@ func (m model) stageSelected() (model, tea.Cmd) {
 	v.want = append(v.want, neighbours(files, v.file)...)
 
 	if v.focus != commitBoxDiff {
-		path, staged := f.Path, f.Staged
-		return m, stageCmd(m.repoPath, m.diffStatWidth(), func(dir string) (string, error) {
-			if staged {
-				return git.UnstageFile(dir, path)
-			}
-			return git.StageFile(dir, path)
-		})
+		return m, stageEntryCmd(m.repoPath, m.diffStatWidth(), f)
 	}
 
 	// The entry the lines under the cursor came from, which may be the
@@ -199,6 +197,72 @@ func (m model) stageSelected() (model, tea.Cmd) {
 	return m, stageCmd(m.repoPath, m.diffStatWidth(), func(dir string) (string, error) {
 		return git.StageLines(dir, entry, first, last)
 	})
+}
+
+// stageEntryCmd moves one entry of the file list whole to the other side of
+// the index.
+func stageEntryCmd(repoPath string, statWidth int, f fileDiff) tea.Cmd {
+	path, staged := f.Path, f.Staged
+	return stageCmd(repoPath, statWidth, func(dir string) (string, error) {
+		if staged {
+			return git.UnstageFile(dir, path)
+		}
+		return git.StageFile(dir, path)
+	})
+}
+
+// queueStage remembers "a" pressed on a row of the file list while the last
+// change is still being made (issue #232). Staging one file after another
+// is "a", "j", "a", faster than git answers; refusing the second "a" would
+// leave that file as it was, and the one before it a press of "a" away from
+// being taken back out. It is kept by entry, as the list will be read
+// anew, and dropped if that entry has gone by then: a second "a" on the
+// same row before the first is done finds the row on the other side of the
+// index, and it is safer to do nothing than to guess it meant "take it
+// back".
+func (m *model) queueStage() {
+	f, ok := m.selectedFile()
+	if !ok || m.committing {
+		return
+	}
+	m.commitView.queued = append(m.commitView.queued, keyOf(f))
+}
+
+// nextQueued starts the change for the first queued entry still in the list,
+// if any. The selection stays where the user has put it meanwhile.
+func (m model) nextQueued() (model, tea.Cmd) {
+	v := &m.commitView
+	for len(v.queued) > 0 {
+		key := v.queued[0]
+		v.queued = v.queued[1:]
+		files := m.viewedFiles()
+		for _, f := range files {
+			if keyOf(f) != key {
+				continue
+			}
+			if !m.canStage() {
+				v.queued = nil
+				return m, nil
+			}
+			m.staging = true
+			v.want = m.stayHere()
+			return m, stageEntryCmd(m.repoPath, m.diffStatWidth(), f)
+		}
+	}
+	return m, nil
+}
+
+// stayHere is where the file list's selection goes after a change made
+// while it was moved: the entry it is on, or that file's other half once
+// all of it has moved, or a neighbour once the file has left the list.
+func (m model) stayHere() []fileKey {
+	v := m.commitView
+	f, ok := m.selectedFile()
+	if !ok {
+		return nil
+	}
+	keys := []fileKey{keyOf(f), {f.Path, !f.Staged}}
+	return append(keys, neighbours(m.viewedFiles(), v.file)...)
 }
 
 // stageEverything stages all there is, or, when nothing is left to stage,
@@ -303,6 +367,10 @@ func stageCmd(repoPath string, statWidth int, change func(dir string) (string, e
 // finishStage shows the list as it is now, and says why when nothing moved.
 func (m model) finishStage(msg stageFinishedMsg) (model, tea.Cmd) {
 	m.staging = false
+	// Only the staging of a file goes on to what was queued after it; see
+	// queueStage. Anything else that ends here forgets it.
+	queued := m.commitView.queued
+	m.commitView.queued = nil
 	if msg.fingerprint != "" {
 		m.fingerprint = msg.fingerprint
 	}
@@ -350,8 +418,15 @@ func (m model) finishStage(msg stageFinishedMsg) (model, tea.Cmd) {
 		if n := stagedCount(m.viewedFiles()); msg.err == nil && n > 0 {
 			m = m.showCommitPrompt(n)
 		}
+		return m, nil
 	}
-	return m, nil
+	if msg.err != nil {
+		// What was pressed next was pressed on a list that did not change
+		// as expected; better to let it be pressed again.
+		return m, nil
+	}
+	m.commitView.queued = queued
+	return m.nextQueued()
 }
 
 // autoStagedNotice is the status line while the message box is open on files
@@ -581,6 +656,15 @@ func (m *model) showFile() {
 	v.shown = fileKey{}
 	if f, ok := m.selectedFile(); ok {
 		v.shown = keyOf(f)
+	}
+	if m.staging && v.workingTree {
+		// The selection was moved while a change is being made: once the
+		// list is read again it goes where it was moved to, not back to
+		// where the change started (issue #232), and the diff's cursor
+		// starts from the top of this file rather than following lines of
+		// that one.
+		v.want = m.stayHere()
+		v.follow = nil
 	}
 }
 
