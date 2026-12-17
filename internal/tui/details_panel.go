@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"log"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -12,9 +11,7 @@ import (
 
 // renderCommitDetails renders the right panel with commit details and diff
 func (m *model) renderCommitDetails() (string, scrollMarks) {
-	log.Printf("renderCommitDetails: selected=%d, len(commits)=%d", m.selected, len(m.commits))
 	if len(m.commits) == 0 || m.selected < 0 || m.selected >= len(m.commits) {
-		log.Printf("renderCommitDetails: skipping (empty or out of bounds)")
 		return "", scrollMarks{}
 	}
 

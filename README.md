@@ -1701,6 +1701,25 @@ winget would otherwise be left with a file it no longer recognises, and refuse t
 upgrade or uninstall it. It gets a release once its submission has been reviewed, so
 it can be a day or two behind the version gitraffe says is available.
 
+## The log file
+
+Gitraffe writes a log of what it did — starting, the repository it opened, the theme,
+and anything that went wrong — to `gitraffe.log` in your cache directory:
+
+| OS | Where |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\gitraffe\gitraffe.log` |
+| macOS | `~/Library/Caches/gitraffe/gitraffe.log` |
+| Linux | `$XDG_CACHE_HOME/gitraffe/gitraffe.log`, or `~/.cache/gitraffe/gitraffe.log` |
+
+If there is no cache directory, it is written to the current directory instead. It
+holds nothing that leaves your computer; attach it to an issue if gitraffe misbehaves.
+
+The log is capped by size. Once it reaches 1 MiB it is renamed to `gitraffe.log.1`,
+replacing any older one, and a new `gitraffe.log` is started, so the two together never
+hold much more than 2 MiB and nothing older than the previous file is kept. This is
+checked when gitraffe starts and while it runs. Both files can be deleted at any time.
+
 ## Dependencies
 
 - [Bubble Tea](https://github.com/charmbracelet/bubbletea) - TUI framework

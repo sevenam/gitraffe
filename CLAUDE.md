@@ -50,7 +50,7 @@ themes/              bundled *.yml themes, embedded by embed.go (adding a .yml i
 internal/
   git/               everything asked of git, and the parsing of what it prints
   theme/             colours: defaults, theme files, the list the picker offers
-  config/            settings.yml (the Settings struct), the config directory, the log path
+  config/            settings.yml (the Settings struct), the config directory, the log path and its size cap (logfile.go)
   selfupdate/        release check, version comparison, binary swap
   tui/               the model, Update, View, and every screen and overlay
   gittest/           throwaway repositories for tests

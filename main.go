@@ -92,8 +92,9 @@ func main() {
 	// Determine where the log file should live based on OS conventions
 	logPath := config.LogPath()
 
-	// Set up logging to file for debugging
-	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	// Capped by size and rotated, so the log never grows past about twice
+	// config.LogLimit however long gitraffe is used.
+	logFile, err := config.OpenLog(logPath, config.LogLimit)
 	if err == nil {
 		log.SetOutput(logFile)
 		defer logFile.Close()
