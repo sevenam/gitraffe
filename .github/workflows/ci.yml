@@ -22,12 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The same Go as release.yml, so a pull request is tested with what the
-      # release will be built with.
+      # go.mod's Go, as release.yml uses, so a pull request is tested with
+      # what the release will be built with.
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.24'
+          go-version-file: go.mod
 
       - name: gofmt
         run: |
@@ -59,7 +59,7 @@ jobs:
 
       # govulncheck itself needs a newer Go than gitraffe is built with, so it
       # is built with the current release first. It reads the standard
-      # library's version from the go on PATH, so Go 1.24 is set up after it:
+      # library's version from the go on PATH, so go.mod's Go is set up after it:
       # the check is of the toolchain the release is built with.
       - name: Set up the current Go, to build govulncheck
         uses: actions/setup-go@v7
@@ -72,7 +72,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.24'
+          go-version-file: go.mod
 
       - name: govulncheck
         run: "$(go env GOPATH)/bin/govulncheck ./..."
