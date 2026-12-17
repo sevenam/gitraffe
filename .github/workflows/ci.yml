@@ -1,0 +1,78 @@
+name: CI
+
+# Until now only a release tag ran the tests, so a red test showed up at
+# release time. This runs the same checks on every pull request, and on main
+# after a merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request makes the run for the old one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # go.mod's Go, as release.yml uses, so a pull request is tested with
+      # what the release will be built with.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::Not gofmt-formatted (run gofmt -w .):"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      # Each OS the release is built for: Windows and macOS have files of
+      # their own (focus and console input on Windows) that a Linux vet skips.
+      - name: go vet
+        run: |
+          for os in linux windows darwin; do
+            echo "GOOS=$os"
+            GOOS=$os go vet ./...
+          done
+
+      - name: Run tests
+        run: go test ./...
+
+  # Known vulnerabilities in the dependencies and in the Go standard library
+  # that gitraffe's code actually reaches.
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # govulncheck itself needs a newer Go than gitraffe is built with, so it
+      # is built with the current release first. It reads the standard
+      # library's version from the go on PATH, so go.mod's Go is set up after it:
+      # the check is of the toolchain the release is built with.
+      - name: Set up the current Go, to build govulncheck
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: govulncheck
+        run: "$(go env GOPATH)/bin/govulncheck ./..."

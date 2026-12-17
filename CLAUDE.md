@@ -28,7 +28,9 @@ Don't change `version` unless asked. When asked to release:
 2. Tag that commit on `main` as `vX.Y.Z` (a lightweight tag, like the earlier ones) and push only the
    tag: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
 3. The tag push runs `release.yml`: check-tag, the full test suite, then the builds that become the
-   GitHub release. Nothing else runs CI, so a red test shows up here first.
+   GitHub release. Pull requests and pushes to `main` also run `ci.yml` (gofmt, `go vet` for
+   Linux, Windows and macOS, the tests, govulncheck) and `codeql.yml`, so a red test should
+   show up on its pull request first.
 4. Its last job, `winget`, opens the pull request to `microsoft/winget-pkgs` that puts the version
    in winget as `sevenam.gitraffe`. It needs the repository secret `WINGET_TOKEN` (a classic token
    with `public_repo`) and does nothing without it. A failure there leaves the GitHub release as
