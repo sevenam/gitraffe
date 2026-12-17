@@ -1,0 +1,69 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+
+  extends: [
+    'config:recommended',
+    // Commit subjects here are plain sentences, not "fix(deps):".
+    ':semanticCommitsDisabled',
+  ],
+
+  // .github/workflows/renovate.yml runs Renovate daily, but it only opens or
+  // refreshes branches inside this window: one batch a week. The daily runs in
+  // between let an automerge waiting on CI, or a security fix, go through
+  // without waiting for next Monday.
+  timezone: 'UTC',
+  schedule: ['before 5am on monday'],
+
+  // One issue listing everything pending, including what gets no PR.
+  dependencyDashboard: { enabled: true },
+
+  prConcurrentLimit: 4,
+  prHourlyLimit: 0,
+
+  // go.sum and import paths kept in step with go.mod on every Go update.
+  postUpdateOptions: ['gomodTidy', 'gomodUpdateImportPaths'],
+
+  // Security fixes ignore the weekly window. Needs Dependabot alerts switched
+  // on for the repository; see the README.
+  vulnerabilityAlerts: {
+    labels: ['security'],
+    schedule: [],
+    automerge: false,
+  },
+
+  // Later rules win over earlier ones: broad rules first, then the cases that
+  // must stay manual.
+  packageRules: [
+    {
+      description: 'The actions the workflows run on. A broken one fails CI on its own pull request, so merge it once CI is green.',
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      groupName: 'github actions',
+      automerge: true,
+    },
+    {
+      description: 'golang.org/x modules are released together and move together.',
+      matchManagers: ['gomod'],
+      matchPackageNames: ['golang.org/x/**'],
+      groupName: 'golang.org/x',
+    },
+    {
+      description: 'Bubble Tea, Lip Gloss and Bubbles are one upgrade, not three PRs.',
+      matchManagers: ['gomod'],
+      matchPackageNames: ['github.com/charmbracelet/**'],
+      groupName: 'charmbracelet',
+    },
+    {
+      description: "The Go toolchain (go.mod's go line) is what CI and the release are built with: its own PR, read by hand.",
+      matchDatasources: ['golang-version'],
+      groupName: 'Go toolchain',
+      automerge: false,
+    },
+    {
+      description: 'Majors are read by hand, whatever they are.',
+      matchUpdateTypes: ['major'],
+      automerge: false,
+      labels: ['major'],
+    },
+  ],
+}

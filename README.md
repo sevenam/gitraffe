@@ -1727,9 +1727,34 @@ checked when gitraffe starts and while it runs. Both files can be deleted at any
 - [go-git](https://github.com/go-git/go-git) - Pure Go implementation of Git
 - [Bubbles](https://github.com/charmbracelet/bubbles) - TUI components for Bubble Tea
 
-[Renovate](https://docs.renovatebot.com/) keeps them up to date (`.github/renovate.json`): it opens
-pull requests weekly, grouping the workflow actions and the `golang.org/x` modules, and at once for
-a known vulnerability. Each runs the same checks as any other pull request.
+### Keeping them up to date
+
+[Renovate](https://docs.renovatebot.com/) runs from `.github/workflows/renovate.yml`, daily at
+04:00 UTC or on demand, as a GitHub Action in this repository: no app is installed. What it does is
+in [`renovate.json5`](renovate.json5):
+
+- **Updates land in one batch a week**, Monday morning. The daily runs in between let a security
+  fix or an automerge waiting on CI through without waiting six days.
+- **Workflow actions automerge** (minor and patch) once CI is green.
+- **Go modules are reviewed by hand**, grouped: the `golang.org/x` modules together, and Bubble
+  Tea, Lip Gloss and Bubbles together. `go mod tidy` runs on each.
+- **The Go toolchain** (`go.mod`'s `go` line, which CI and the release build read) gets its own
+  pull request. So do majors, always reviewed.
+- The **Dependency Dashboard** issue lists everything pending.
+
+Each pull request runs the same checks as any other, so a breaking update shows up red.
+
+**One-time setup.** Renovate acts on the repository as a user, so it needs a token of its own;
+`GITHUB_TOKEN` will not do, because pull requests it opens start no workflows, leaving them without
+CI. Create a fine-grained token at <https://github.com/settings/personal-access-tokens/new>, for
+**only this repository**, with Contents, Pull requests, Issues and Workflows each set to Read and
+write, and save it under Settings → Secrets and variables → Actions as `RENOVATE_TOKEN`. Until it
+exists the workflow skips with a warning instead of failing. Also worth switching on, under
+Settings: **Allow auto-merge** and **Automatically delete head branches** (General), and
+**Dependabot alerts** (Advanced Security), which is what lets security fixes skip the weekly window.
+
+To check it: Actions → **renovate** → Run workflow, with the dry-run box ticked. It opens nothing
+and its log lists each update it would have made.
 
 ## Release
 
