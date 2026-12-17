@@ -96,9 +96,6 @@ func (m model) graphTopAndBottom() (first, last int) {
 // (0 hides a column); contentWidth is the width inside the panel's borders
 // and padding.
 func (m *model) renderCommitList(layout panelLayout, contentWidth int) string {
-	log.Printf("renderCommitList: commits=%d, displayRows=%d, selected=%d, windowHeight=%d, maxGraphWidth=%d, layout.branchCol=%d",
-		len(m.commits), len(m.displayRows), m.selected, m.windowHeight, m.maxGraphWidth, layout.branchCol)
-
 	if len(m.commits) == 0 {
 		return "No commits found"
 	}
@@ -106,7 +103,6 @@ func (m *model) renderCommitList(layout panelLayout, contentWidth int) string {
 	var sb strings.Builder
 
 	visibleHeight := m.visibleGraphRows()
-	log.Printf("renderCommitList: visibleHeight=%d", visibleHeight)
 
 	graphColor := lipgloss.NewStyle().Foreground(lipgloss.Color(theme.Current.Graph))
 	lanePalette := buildLanePalette()
@@ -133,7 +129,6 @@ func (m *model) renderCommitList(layout panelLayout, contentWidth int) string {
 		}
 
 		startIdx, endIdx := m.graphWindow()
-		log.Printf("renderCommitList graph mode: startIdx=%d, endIdx=%d", startIdx, endIdx)
 
 		linesWritten := 0
 		for i := startIdx; i < endIdx; i++ {

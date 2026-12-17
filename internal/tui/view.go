@@ -30,8 +30,6 @@ func (m model) View() (result string) {
 	// Deferred so every screen View returns gets the background, including
 	// the loading and error ones.
 	defer func() { result = paintBackground(result, m.windowWidth) }()
-	log.Printf("View: ready=%v, err=%v, commits=%d, displayRows=%d, window=%dx%d, focused=%d",
-		m.ready, m.err, len(m.commits), len(m.displayRows), m.windowWidth, m.windowHeight, m.focusedBox)
 
 	if !m.ready {
 		// Named, since after a switch it is not obvious which repository is
@@ -140,9 +138,6 @@ func (m model) View() (result string) {
 	layout := m.currentLayout()
 	leftPanelWidth, rightPanelWidth := layout.leftWidth, layout.rightWidth
 
-	log.Printf("View: leftPanelWidth=%d, rightPanelWidth=%d, contentHeight=%d, branchColWidth=%d, dateColWidth=%d, authorColWidth=%d",
-		leftPanelWidth, rightPanelWidth, contentHeight, layout.branchCol, layout.dateCol, layout.authorCol)
-
 	// Target height for both panels (content + 2 border lines)
 	targetPanelHeight := contentHeight + 2
 
@@ -187,7 +182,6 @@ func (m model) View() (result string) {
 	// Force exact windowHeight lines. We count lines via lipgloss.Height which
 	// correctly handles ANSI escape sequences, then trim or pad as needed.
 	actualHeight := lipgloss.Height(output)
-	log.Printf("View: actualHeight=%d, windowHeight=%d", actualHeight, m.windowHeight)
 
 	if actualHeight > m.windowHeight {
 		// Trim from the bottom
