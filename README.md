@@ -305,7 +305,9 @@ Each row of the file list says which side it is on: `●` is staged — what the
 commit will hold — and `○` is not. The files are listed by path whichever side they
 are on, so staging one changes its mark and leaves it where it is. A file with some
 changes staged and some not is listed twice, the staged half first, and `a` on a row
-moves that half.
+moves that half. Staging file after file is `a`, `j`, `a`, … as fast as you type: a
+press of `a` while git is still busy with the last one is done after it, and the
+selection stays on the row you moved to.
 
 The diff box shows the file whole beside either row, with the same marks in front
 of every hunk and every line it changes:

@@ -49,6 +49,10 @@ type commitView struct {
 	// want is where the selection should go once a change has been made and
 	// the list read again, in order of preference.
 	want []fileKey
+	// queued is the entries "a" was pressed on in the file list while a
+	// change was still being made, to be moved in turn once it is done; see
+	// queueStage.
+	queued []fileKey
 }
 
 // The commit view's boxes, numbered as they are labelled on screen.
