@@ -1,0 +1,72 @@
+name: renovate
+
+# Daily, so an automerge waiting on CI or a security fix is not held until the
+# next Monday. Which updates actually get a branch is decided by the schedule
+# in renovate.json5, not by this cron.
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: 'Report what would happen without opening or merging anything'
+        type: boolean
+        default: false
+      logLevel:
+        description: 'Renovate log level'
+        type: choice
+        options: [info, debug]
+        default: info
+
+# Never two Renovate runs against the same repo at once; let a running one
+# finish rather than killing it mid-merge.
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+# Renovate authenticates as RENOVATE_TOKEN, not as the workflow, so this job
+# needs nothing from the GITHUB_TOKEN.
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+
+    env:
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+
+    steps:
+      # Without the secret there is nothing to authenticate with. Say so once
+      # and stop, instead of failing a scheduled run every morning.
+      - id: gate
+        env:
+          DRY_RUN: ${{ inputs.dryRun }}
+        run: |
+          # Exported only when asked for: Renovate rejects an empty
+          # RENOVATE_DRY_RUN, and a workflow env key cannot be left out
+          # conditionally.
+          if [ "$DRY_RUN" = 'true' ]; then
+            echo 'RENOVATE_DRY_RUN=full' >> "$GITHUB_ENV"
+          fi
+          if [ -z "$RENOVATE_TOKEN" ]; then
+            echo "::warning::RENOVATE_TOKEN is not set — see the README. Skipping."
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gate.outputs.ready == 'true'
+        uses: actions/checkout@v7
+
+      # renovate.json5 in the repo root is read from that checkout.
+      - if: steps.gate.outputs.ready == 'true'
+        uses: renovatebot/github-action@v46
+        with:
+          token: ${{ env.RENOVATE_TOKEN }}
+        env:
+          # This repo only. Without it Renovate would try to autodiscover every
+          # repository the token can reach.
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_GIT_AUTHOR: 'Renovate <renovate@users.noreply.github.com>'
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
